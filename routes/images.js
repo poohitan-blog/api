@@ -44,13 +44,15 @@ async function processImage(file, filename, contentType, { analyze, convert }) {
   let processedContentType = contentType;
   let processedFilename = filename;
 
-  if (convert === 'jpeg' && contentType !== 'image/jpeg') {
-    try {
-      processedFile = await ImageProcessing.toJpeg(file);
-      processedContentType = 'image/jpeg';
+  // JPEGs are re-encoded too: that is what strips their metadata, and photos
+  // from drones and phones carry GPS coordinates. If it fails, the upload
+  // fails rather than storing the original with its metadata.
+  if (convert === 'jpeg') {
+    processedFile = await ImageProcessing.toJpeg(file);
+    processedContentType = 'image/jpeg';
+
+    if (contentType !== 'image/jpeg') {
       processedFilename = filename.replace(/\.\w+$/, '.jpg');
-    } catch (error) {
-      Logger.error(error);
     }
   }
 
@@ -62,9 +64,10 @@ async function processImage(file, filename, contentType, { analyze, convert }) {
   }
 
   const [metadata, averageColor, caption] = await Promise.all([
-    ImageProcessing.getMetadata(file)
+    // The stored file, so width and height match it after rotation
+    ImageProcessing.getMetadata(processedFile)
       .catch((error) => Logger.error(error)),
-    ImageProcessing.getAverageColor(file)
+    ImageProcessing.getAverageColor(processedFile)
       .catch((error) => Logger.error(error)),
     ImageProcessing.getCaption(url)
       .catch((error) => Logger.error(error)),

@@ -35,8 +35,14 @@ async function getCaption(url) {
   return result;
 }
 
+/**
+ * Re-encodes an image as JPEG without any metadata: sharp drops EXIF (GPS
+ * coordinates, camera, time), XMP and IPTC unless told to keep them. The
+ * pixels are rotated by the EXIF orientation first, since that tag goes too.
+ */
 async function toJpeg(buffer) {
   return sharp(buffer)
+    .rotate()
     .jpeg({ quality: 90 })
     .toBuffer();
 }
